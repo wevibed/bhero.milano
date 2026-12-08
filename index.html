@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bhero Milano | Thrifted originals in Harare</title>
+<meta name="description" content="Bhero Milano is a Harare thrift store for genuine pre-owned sneakers, boots, loafers and denim. One of one pairs from $12. Shop P48, Park Street Mall.">
+<meta name="theme-color" content="#0a0909">
+<meta property="og:title" content="Bhero Milano: only thrifted originals">
+<meta property="og:description" content="Genuine pre-owned sneakers, boots and denim, hand-picked in Harare. One of one. Reserve on WhatsApp.">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/img/brand/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400;1,6..96,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="motion.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Store","name":"Bhero Milano","description":"Thrifted originals: genuine pre-owned sneakers, boots, loafers and denim in Harare.","priceRange":"$12-$60","address":{"@type":"PostalAddress","streetAddress":"Shop P48, Park Street Mall, opposite Construction House","addressLocality":"Harare","addressCountry":"ZW"},"openingHours":"Mo-Su 08:00-19:00","telephone":"+263785546067"}
+</script>
+</head>
+<body>
+
+<header class="top" id="top">
+  <a class="brand" href="#hero" aria-label="Bhero Milano, home"><img src="assets/img/brand/logo.png" alt="Bhero Milano" width="148" height="73"></a>
+  <nav class="nav" id="nav" aria-label="Main">
+    <a href="#fresh">Fresh in</a>
+    <a href="#shop">Shop</a>
+    <a href="#standard">The standard</a>
+    <a href="#visit">Visit</a>
+  </nav>
+  <button class="bag-trigger" id="bagOpen" type="button" aria-label="Open shopping bag">
+    <span>Bag</span><span class="bag-count" id="bagCount">0</span>
+  </button>
+  <a class="btn btn-line btn-sm top-cta" data-wa="Hi Bhero Milano, please add me to the drop list.">Drop list</a>
+  <button class="menu" id="menu" aria-label="Open menu" aria-expanded="false" aria-controls="nav"><span></span><span></span></button>
+</header>
+
+<main>
+  <!-- HERO -->
+  <section class="hero" id="hero">
+    <div class="spot" id="spot" aria-hidden="true"></div>
+    <div class="hero-grid wrap">
+      <div class="hero-inner">
+        <p class="eyebrow">Harare · Thrifted originals</p>
+        <h1><span class="ln"><span>Only originals.</span></span><span class="ln"><span><em>No stories.</em></span></span></h1>
+        <p class="lead">Genuine pre-owned sneakers, boots and denim, picked by hand. Every pair is one of one. When it's gone, it's gone.</p>
+        <div class="cta-row">
+          <a class="btn btn-bone" href="#shop">Shop the drop</a>
+          <a class="btn btn-line" data-wa="Hi Bhero Milano, please add me to the drop list.">Join the drop list</a>
+        </div>
+        <dl class="stats">
+          <div><dt id="statCount">70+</dt><dd>pairs in stock</dd></div>
+          <div><dt>From $12</dt><dd>prices shown upfront</dd></div>
+          <div><dt>8am to 7pm</dt><dd>Park Street Mall</dd></div>
+        </dl>
+      </div>
+      <div class="stage" id="stage" aria-label="Rotating gallery of current pairs. Drag to spin, tap a pair to open it.">
+        <div class="ring" id="ring"></div>
+        <div class="floor" aria-hidden="true"></div>
+        <div class="gl-tip" id="glTip" hidden></div>
+        <p class="stage-hint" aria-hidden="true">Drag to spin · tap a pair</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="ticker" aria-hidden="true"><div class="ticker-track" id="tickerTrack"></div></div>
+
+  <!-- FRESH IN -->
+  <section class="section" id="fresh">
+    <div class="wrap">
+      <div class="head">
+        <div>
+          <p class="kicker">Latest drop · <span id="freshDate"></span></p>
+          <h2>Fresh <em>in.</em></h2>
+        </div>
+        <a class="link" href="#shop">See everything <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+    <div class="fresh" id="freshRow"></div>
+  </section>
+
+  <!-- SHOP -->
+  <section class="section section-alt" id="shop">
+    <div class="wrap">
+      <p class="kicker">The collection</p>
+      <h2>Find your <em>size.</em></h2>
+      <p class="sub">Most pairs are single pieces, so start with your size and see what's left.</p>
+
+      <div class="controls">
+        <div class="tabs" id="cats" role="tablist" aria-label="Category"></div>
+        <div class="sizes" id="sizes" aria-label="Size"></div>
+        <div class="row">
+          <label class="toggle"><input type="checkbox" id="onlyAvail" checked><span>In stock only</span></label>
+          <label class="sort">Sort <select id="sort"><option value="new">Newest</option><option value="low">Price, low to high</option><option value="high">Price, high to low</option></select></label>
+        </div>
+        <p class="count" id="count" aria-live="polite"></p>
+      </div>
+
+      <div class="grid" id="grid"></div>
+      <div class="empty" id="empty" hidden>
+        <h3>Nothing in that size right now.</h3>
+        <p>New stock lands often. Join the drop list and you'll hear first.</p>
+        <a class="btn btn-bone" data-wa="Hi Bhero Milano, please add me to the drop list.">Join the drop list</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- STANDARD -->
+  <section class="section" id="standard">
+    <div class="wrap std">
+      <div class="std-copy reveal">
+        <p class="kicker">The Bhero standard</p>
+        <h2>Only thrifted originals. <em>Picked by hand.</em></h2>
+        <ul class="pillars">
+          <li><b>Genuine pre-owned</b><span>Real originals with a past life. No replicas, no stories.</span></li>
+          <li><b>One of one</b><span>Most styles are single pairs. If you love it, reserve it.</span></li>
+          <li><b>Prices upfront</b><span>Every price is on the page. Shoes from $15, jeans $12.</span></li>
+          <li><b>Fresh stock, often</b><span>New pieces land regularly and are announced in our WhatsApp community.</span></li>
+        </ul>
+      </div>
+      <figure class="flyer reveal">
+        <img src="assets/img/brand/flyer.jpg" alt="Bhero Milano flyer: Milano Yaps 0001" width="820" height="917" loading="lazy">
+        <figcaption>From the drop list: Milano Yaps 0001</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- DROP LIST -->
+  <section class="band">
+    <div class="wrap band-in">
+      <div>
+        <p class="kicker">The drop list</p>
+        <h2>Be first to <em>know.</em></h2>
+        <p class="sub">Drops are announced to our WhatsApp community. Tell us your size and we'll message you when your pair lands.</p>
+      </div>
+      <a class="btn btn-bone btn-lg" data-wa="Hi Bhero Milano, please add me to the drop list. My size is: ">Join on WhatsApp</a>
+    </div>
+  </section>
+
+  <!-- VISIT -->
+  <section class="section" id="visit">
+    <div class="wrap visit">
+      <figure class="chalk reveal">
+        <img src="assets/img/brand/chalkboard.jpg" alt="Chalkboard sign outside Bhero Milano: before visiting and after sneaker shopping" width="720" height="1073" loading="lazy">
+      </figure>
+      <div class="visit-copy reveal">
+        <p class="kicker">Visit the store</p>
+        <h2>Come try them <em>on.</em></h2>
+        <ul class="facts">
+          <li><b>Find us</b><a href="https://www.google.com/maps/search/?api=1&amp;query=Park+Street+Mall+Harare+Zimbabwe" target="_blank" rel="noopener">Shop P48, Park Street Mall<br>Opposite Construction House, Harare</a></li>
+          <li><b>Open</b><span>8am to 7pm</span></li>
+          <li><b>WhatsApp</b><a data-wa="Hi Bhero Milano, I have a question.">+263 78 554 6067</a></li>
+        </ul>
+        <div class="cta-row">
+          <a class="btn btn-bone" data-wa="Hi Bhero Milano, I'm coming to the store. Is there anything you'd like me to know?">Message us</a>
+          <a class="btn btn-line" href="https://www.google.com/maps/search/?api=1&amp;query=Park+Street+Mall+Harare+Zimbabwe" target="_blank" rel="noopener">Open in Maps</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <img src="assets/img/brand/logo.png" alt="Bhero Milano" width="120" height="59">
+    <p>…only thrifted originals</p>
+    <p class="small">Shop P48, Park Street Mall, opposite Construction House, Harare</p>
+  </div>
+</footer>
+
+<a class="wa-float" data-wa="Hi Bhero Milano, I have a question about your stock." aria-label="Chat on WhatsApp">
+  <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M16 3C9.4 3 4 8.3 4 14.9c0 2.3.7 4.5 1.9 6.4L4 29l7.9-1.8c1.2.6 2.7 1 4.1 1 6.6 0 12-5.3 12-11.9S22.6 3 16 3zm0 21.8c-1.4 0-2.7-.4-3.8-1l-.5-.3-4.4 1 1-4.3-.3-.5a9.4 9.4 0 01-1.5-5c0-5.3 4.4-9.5 9.5-9.5s9.5 4.2 9.5 9.5-4.3 9.6-9.5 9.6zm5.2-7.1c-.3-.1-1.7-.8-1.9-.9-.3-.1-.5-.1-.7.1-.2.3-.8.9-.9 1.1-.2.2-.3.2-.6.1a7.7 7.7 0 01-3.8-3.3c-.3-.5.3-.5.8-1.5.1-.2 0-.4 0-.5l-.9-2.1c-.2-.5-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4s-1 1-1 2.4 1 2.8 1.2 3c.1.2 2 3.1 4.9 4.3 1.8.8 2.5.8 3.4.7.6-.1 1.7-.7 2-1.4.2-.7.2-1.2.2-1.4-.1-.1-.3-.2-.6-.3z"/></svg>
+  <span>Ask on WhatsApp</span>
+</a>
+
+
+<div class="commerce-modal" id="commerceModal" hidden role="dialog" aria-modal="true" aria-labelledby="commerceTitle">
+  <section class="commerce-panel">
+    <header class="commerce-head">
+      <div>
+        <p class="kicker">Bhero Milano · Demo checkout</p>
+        <h2 id="commerceTitle">Your <em>bag.</em></h2>
+      </div>
+      <button class="commerce-close" id="commerceClose" type="button" aria-label="Close shopping bag">×</button>
+    </header>
+
+    <div id="bagView">
+      <div class="commerce-lines" id="bagLines"></div>
+      <div class="commerce-empty" id="bagEmpty" hidden>
+        <p class="kicker">Nothing selected yet</p>
+        <h3>Your bag is waiting.</h3>
+        <p>Choose a one-of-one piece from the collection.</p>
+        <button class="btn btn-line" id="backToShop" type="button">Back to the collection</button>
+      </div>
+      <div class="commerce-foot" id="bagFoot">
+        <div class="commerce-total"><span>Subtotal</span><strong id="bagSubtotal">$0.00</strong></div>
+        <p class="commerce-note">USD · Demo only. No real payment will be taken.</p>
+        <button class="btn btn-bone commerce-primary" id="continueCheckout" type="button">Continue to checkout</button>
+      </div>
+    </div>
+
+    <div id="checkoutView" hidden>
+      <button class="commerce-back" id="backToBag" type="button">← Back to bag</button>
+      <div class="checkout-layout">
+        <form id="demoCheckoutForm" class="checkout-form">
+          <p class="kicker">01 · Your details</p>
+          <div class="field">
+            <label for="demoName">Full name</label>
+            <input id="demoName" name="name" autocomplete="name" value="Test Customer" required>
+          </div>
+          <div class="field">
+            <label for="demoEmail">Email address</label>
+            <input id="demoEmail" name="email" type="email" autocomplete="email" value="test@bheromilano.demo" required>
+          </div>
+          <div class="field">
+            <label for="demoPhone">Mobile number</label>
+            <input id="demoPhone" name="phone" type="tel" autocomplete="tel" value="+263 77 123 4567" required>
+          </div>
+
+          <p class="kicker checkout-kicker">02 · Fulfilment</p>
+          <div class="fulfilment-options">
+            <label class="fulfilment-option">
+              <input type="radio" name="fulfilment" value="collection" checked>
+              <span><strong>Store collection</strong><small>Park Street Mall · $0.00</small></span>
+            </label>
+            <label class="fulfilment-option">
+              <input type="radio" name="fulfilment" value="delivery">
+              <span><strong>Delivery</strong><small>$5.00 demo delivery fee</small></span>
+            </label>
+          </div>
+          <div class="field" id="demoAddressWrap" hidden>
+            <label for="demoAddress">Delivery address</label>
+            <textarea id="demoAddress" name="address" rows="3" placeholder="Enter a test delivery address">12 Demo Street, Harare</textarea>
+          </div>
+
+          <p class="kicker checkout-kicker">03 · Payment method</p>
+          <div class="demo-payment">
+            <span class="demo-payment-icon" aria-hidden="true">◎</span>
+            <span><strong>EcoCash</strong><small>Simulated payment · test mode</small></span>
+            <span class="demo-tag">DEMO</span>
+          </div>
+          <p class="commerce-note">This checkout is a visual test. It does not connect to Paynow, EcoCash or any bank.</p>
+          <div class="demo-payment-actions">
+            <button class="btn btn-bone commerce-primary" id="simulateSuccess" type="button">Simulate successful payment</button>
+            <button class="btn btn-line" id="simulateDecline" type="button">Simulate declined payment</button>
+          </div>
+          <p class="demo-feedback" id="demoFeedback" role="status" aria-live="polite"></p>
+        </form>
+
+        <aside class="checkout-summary">
+          <p class="kicker">Order summary</p>
+          <div id="checkoutSummaryLines"></div>
+          <div class="commerce-total"><span>Subtotal</span><strong id="checkoutSubtotal">$0.00</strong></div>
+          <div class="commerce-total"><span>Delivery</span><strong id="checkoutDelivery">$0.00</strong></div>
+          <div class="commerce-total commerce-grand"><span>Total</span><strong id="checkoutTotal">$0.00</strong></div>
+          <p class="commerce-note">All amounts are illustrative USD test values based on the existing catalogue prices.</p>
+        </aside>
+      </div>
+    </div>
+
+    <div id="demoSuccessView" hidden>
+      <div class="demo-success">
+        <span class="success-mark">✓</span>
+        <p class="kicker">Demo transaction complete</p>
+        <h3>Order <em>received.</em></h3>
+        <p id="demoSuccessText">The test payment was simulated successfully. No money moved and no real order was submitted.</p>
+        <div class="demo-order-ref"><span>DEMO ORDER REFERENCE</span><strong id="demoOrderRef">BM-DEMO-000000</strong></div>
+        <button class="btn btn-bone" id="finishDemo" type="button">Back to the collection</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-label="Product details">
+  <div class="sheet" id="sheet">
+    <button class="m-close" id="mClose" aria-label="Close">×</button>
+    <button class="m-nav m-prev" id="mPrev" aria-label="Previous pair">‹</button>
+    <button class="m-nav m-next" id="mNext" aria-label="Next pair">›</button>
+    <div class="m-img" id="mImg"></div>
+    <div class="m-info">
+      <p class="kicker" id="mCat"></p>
+      <h3 id="mName"></h3>
+      <p class="m-meta"><span id="mSize"></span><span id="mPrice"></span></p>
+      <p class="m-note" id="mNote"></p>
+      <p class="m-badge"><span aria-hidden="true">◆</span> Genuine pre-owned</p>
+      <div class="m-actions">
+        <button class="btn btn-bone" id="mAddBag" type="button">Add to bag</button>
+        <a class="btn btn-line" id="mReserve">Reserve on WhatsApp</a>
+        <a class="btn btn-line" id="mAsk">Ask a question</a>
+      </div>
+      <p class="m-fine">Message us to confirm the pair is still available and arrange collection.</p>
+    </div>
+  </div>
+</div>
+
+<script src="products.js"></script>
+<script src="script.js"></script>
+<script src="vendor/three.min.js"></script>
+<script src="motion.js"></script>
+</body>
+</html>
