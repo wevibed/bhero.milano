@@ -29,19 +29,10 @@ The Bhero Milano shop with a motion layer. Same catalogue and WhatsApp reserve f
 ```
 python -m http.server 8000
 ```
-Open http://localhost:8000. Deploy by uploading the folder to Cloudflare Pages (no build step).
+Open http://localhost:8000. To deploy, see DEPLOY.md.
 One shareable file: `node scripts\make-preview.mjs` writes `bheromilano-motion-preview.html`.
 
 
-## Demo checkout addition
+## EcoCash checkout (Paynow)
 
-The original homepage, Three.js motion gallery, motion styles, catalogue, and product-photo viewer are retained.
-A local-only shopping bag and demo checkout have been added to `index.html`, `script.js`, and `styles.css`.
-
-- Product modal now includes **Add to bag**, while the existing WhatsApp reservation remains available.
-- The bag supports the one-of-one catalogue items and removes items locally.
-- Checkout uses prefilled fictional test details and USD catalogue prices.
-- Collection is free in the demo; delivery uses an illustrative $5 test fee.
-- EcoCash success/decline buttons only simulate UI outcomes.
-
-**No Paynow API, EcoCash wallet, live payment, backend order, inventory update, or real transaction is connected.**
+Server code is in `_worker.js`. Setup, testing and going live: see `DEPLOY.md`.

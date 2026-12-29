@@ -179,7 +179,7 @@
   <section class="commerce-panel">
     <header class="commerce-head">
       <div>
-        <p class="kicker">Bhero Milano · Demo checkout</p>
+        <p class="kicker">Bhero Milano · Checkout</p>
         <h2 id="commerceTitle">Your <em>bag.</em></h2>
       </div>
       <button class="commerce-close" id="commerceClose" type="button" aria-label="Close shopping bag">×</button>
@@ -195,7 +195,7 @@
       </div>
       <div class="commerce-foot" id="bagFoot">
         <div class="commerce-total"><span>Subtotal</span><strong id="bagSubtotal">$0.00</strong></div>
-        <p class="commerce-note">USD · Demo only. No real payment will be taken.</p>
+        <p class="commerce-note">USD · Pay with EcoCash.</p>
         <button class="btn btn-bone commerce-primary" id="continueCheckout" type="button">Continue to checkout</button>
       </div>
     </div>
@@ -207,15 +207,15 @@
           <p class="kicker">01 · Your details</p>
           <div class="field">
             <label for="demoName">Full name</label>
-            <input id="demoName" name="name" autocomplete="name" value="Test Customer" required>
+            <input id="demoName" name="name" autocomplete="name" required>
           </div>
           <div class="field">
             <label for="demoEmail">Email address</label>
-            <input id="demoEmail" name="email" type="email" autocomplete="email" value="test@bheromilano.demo" required>
+            <input id="demoEmail" name="email" type="email" autocomplete="email" required>
           </div>
           <div class="field">
-            <label for="demoPhone">Mobile number</label>
-            <input id="demoPhone" name="phone" type="tel" autocomplete="tel" value="+263 77 123 4567" required>
+            <label for="demoPhone">EcoCash number</label>
+            <input id="demoPhone" name="phone" type="tel" autocomplete="tel" placeholder="077 123 4567" required>
           </div>
 
           <p class="kicker checkout-kicker">02 · Fulfilment</p>
@@ -226,24 +226,22 @@
             </label>
             <label class="fulfilment-option">
               <input type="radio" name="fulfilment" value="delivery">
-              <span><strong>Delivery</strong><small>$5.00 demo delivery fee</small></span>
+              <span><strong>Delivery</strong><small>$5.00 delivery fee</small></span>
             </label>
           </div>
           <div class="field" id="demoAddressWrap" hidden>
             <label for="demoAddress">Delivery address</label>
-            <textarea id="demoAddress" name="address" rows="3" placeholder="Enter a test delivery address">12 Demo Street, Harare</textarea>
+            <textarea id="demoAddress" name="address" rows="3" placeholder="Street, suburb, city"></textarea>
           </div>
 
           <p class="kicker checkout-kicker">03 · Payment method</p>
           <div class="demo-payment">
             <span class="demo-payment-icon" aria-hidden="true">◎</span>
-            <span><strong>EcoCash</strong><small>Simulated payment · test mode</small></span>
-            <span class="demo-tag">DEMO</span>
+            <span><strong>EcoCash</strong><small>Approve the prompt on your phone</small></span>
           </div>
-          <p class="commerce-note">This checkout is a visual test. It does not connect to Paynow, EcoCash or any bank.</p>
+          <p class="commerce-note">Payments are processed by Paynow. We never see your EcoCash PIN.</p>
           <div class="demo-payment-actions">
-            <button class="btn btn-bone commerce-primary" id="simulateSuccess" type="button">Simulate successful payment</button>
-            <button class="btn btn-line" id="simulateDecline" type="button">Simulate declined payment</button>
+            <button class="btn btn-bone commerce-primary" id="payNow" type="submit">Pay with EcoCash</button>
           </div>
           <p class="demo-feedback" id="demoFeedback" role="status" aria-live="polite"></p>
         </form>
@@ -254,7 +252,7 @@
           <div class="commerce-total"><span>Subtotal</span><strong id="checkoutSubtotal">$0.00</strong></div>
           <div class="commerce-total"><span>Delivery</span><strong id="checkoutDelivery">$0.00</strong></div>
           <div class="commerce-total commerce-grand"><span>Total</span><strong id="checkoutTotal">$0.00</strong></div>
-          <p class="commerce-note">All amounts are illustrative USD test values based on the existing catalogue prices.</p>
+          <p class="commerce-note">All amounts are in USD.</p>
         </aside>
       </div>
     </div>
@@ -262,10 +260,11 @@
     <div id="demoSuccessView" hidden>
       <div class="demo-success">
         <span class="success-mark">✓</span>
-        <p class="kicker">Demo transaction complete</p>
+        <p class="kicker">Payment received</p>
         <h3>Order <em>received.</em></h3>
-        <p id="demoSuccessText">The test payment was simulated successfully. No money moved and no real order was submitted.</p>
-        <div class="demo-order-ref"><span>DEMO ORDER REFERENCE</span><strong id="demoOrderRef">BM-DEMO-000000</strong></div>
+        <p id="demoSuccessText"></p>
+        <div class="demo-order-ref"><span>ORDER REFERENCE</span><strong id="demoOrderRef"></strong></div>
+        <a class="btn btn-line" id="sendOrder" target="_blank" rel="noopener">Send order to the shop on WhatsApp</a>
         <button class="btn btn-bone" id="finishDemo" type="button">Back to the collection</button>
       </div>
     </div>

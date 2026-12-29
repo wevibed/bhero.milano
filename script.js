@@ -193,10 +193,10 @@ function initModal() {
 
 
 /* ============================================================
-   DEMO COMMERCE: local-only cart and simulated checkout.
-   No Paynow/EcoCash requests, server calls or real orders.
+   COMMERCE: bag stored in this browser; payment goes through /api/checkout
+   (see functions/), which holds the Paynow key and sets the prices.
    ============================================================ */
-const DEMO_DELIVERY_FEE = 5;
+const DELIVERY_FEE = 5;
 const DEMO_CART_KEY = 'bheroMilanoDemoCart';
 let cart = loadDemoCart();
 let commerceReturnFocus = null;
@@ -218,7 +218,7 @@ function fulfilmentChoice() {
   const selected = $('input[name="fulfilment"]:checked');
   return selected ? selected.value : 'collection';
 }
-function deliveryCost() { return fulfilmentChoice() === 'delivery' ? DEMO_DELIVERY_FEE : 0; }
+function deliveryCost() { return fulfilmentChoice() === 'delivery' ? DELIVERY_FEE : 0; }
 function renderBag() {
   const products = cartProducts();
   $('#bagCount').textContent = String(products.length);
@@ -286,36 +286,60 @@ function openCheckout() {
   $('#demoFeedback').textContent = '';
   renderCheckoutSummary();
 }
-function simulateDemoPayment(approved) {
-  const form = $('#demoCheckoutForm');
-  if (!form.reportValidity()) return;
-  if (!cart.length) {
-    $('#demoFeedback').textContent = 'Your bag is empty. Add a pair before checkout.';
-    return;
+let paying = false;
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+async function api(url, options) {
+  const res = await fetch(url, options);
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data) throw new Error((data && data.error) || 'Online payment is unavailable. Please reserve on WhatsApp.');
+  return data;
+}
+async function payWithEcoCash() {
+  if (paying || !$('#demoCheckoutForm').reportValidity()) return;
+  if (!cart.length) { $('#demoFeedback').textContent = 'Your bag is empty. Add a pair before checkout.'; return; }
+  const button = $('#payNow'), say = (t) => { $('#demoFeedback').textContent = t; };
+  const order = {
+    items: cart.map((row) => row.id),
+    name: $('#demoName').value.trim(),
+    email: $('#demoEmail').value.trim(),
+    phone: $('#demoPhone').value.trim(),
+    fulfilment: fulfilmentChoice(),
+    address: $('#demoAddress').value.trim(),
+  };
+  const lines = cartProducts().map((p) => p.name + (p.size ? ', ' + p.size : ''));
+  paying = true;
+  button.disabled = true;
+  say('Contacting Paynow…');
+  try {
+    const started = await api('/api/checkout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(order) });
+    say(started.instructions + ' Waiting for your approval…');
+    let status = 'pending';
+    for (let i = 0; i < 45 && status === 'pending'; i++) { // about 3 minutes
+      await wait(4000);
+      try { status = (await api('/api/status?ref=' + started.ref)).status; } catch (_) { /* weak signal: try again */ }
+    }
+    if (status === 'failed') { say('The payment was cancelled or declined. You can try again.'); return; }
+    if (status === 'conflict') { say('You paid, but the piece had just sold. WhatsApp us for a refund, ref ' + started.ref + '.'); return; }
+    if (status !== 'paid') { say('We have not had confirmation yet. Do not pay again; WhatsApp us with ref ' + started.ref + '.'); return; }
+    showPaid(started, order, lines);
+  } catch (error) {
+    say(error instanceof TypeError ? 'Connection problem. Check your phone for an EcoCash prompt before trying again.' : error.message);
+  } finally {
+    paying = false;
+    button.disabled = false;
   }
-  const delivery = fulfilmentChoice() === 'delivery';
-  if (delivery && !$('#demoAddress').value.trim()) {
-    $('#demoAddress').setCustomValidity('Enter a demo delivery address.');
-    $('#demoAddress').reportValidity();
-    $('#demoAddress').setCustomValidity('');
-    return;
-  }
-  if (!approved) {
-    $('#demoFeedback').textContent = 'TEST RESULT: EcoCash payment declined. No money was taken. You can retry the successful test.';
-    return;
-  }
-  const ref = 'BM-DEMO-' + String(Date.now()).slice(-6);
-  const customer = $('#demoName').value.trim();
-  const amount = cartSubtotal() + deliveryCost();
-  $('#demoOrderRef').textContent = ref;
-  $('#demoSuccessText').textContent =
-    `Test customer: ${customer}. Simulated total: ${money(amount.toFixed(2))}. ` +
-    (delivery ? 'Demo delivery selected.' : 'Store collection selected.') +
-    ' This is a successful front-end simulation only: no Paynow request was sent, no money moved and the shop received no order.';
+}
+function showPaid(started, order, lines) {
+  const how = order.fulfilment === 'delivery' ? 'Delivery to ' + order.address : 'Store collection';
+  $('#demoOrderRef').textContent = started.ref;
+  $('#demoSuccessText').textContent = 'Thank you, ' + order.name + '. We received $' + started.total + '. ' + how + '.';
+  $('#sendOrder').href = waLink('Hi ' + SETTINGS.business + ', I paid $' + started.total + ' (ref ' + started.ref + ') for: ' + lines.join('; ') + '. ' + how + '. Name: ' + order.name + '.');
+  $('#commerceModal').hidden = false;
+  $('#bagView').hidden = true;
   $('#checkoutView').hidden = true;
   $('#demoSuccessView').hidden = false;
   $('#commerceTitle').innerHTML = 'Thank <em>you.</em>';
-  cart = [];
+  cart = cart.filter((row) => !order.items.includes(row.id));
   saveDemoCart();
   renderBag();
 }
@@ -340,14 +364,12 @@ function initDemoCommerce() {
     renderBag();
   });
   $('#mAddBag').addEventListener('click', () => addProductToBag(M.ids[M.i]));
-  $('#demoCheckoutForm').addEventListener('submit', (event) => event.preventDefault());
+  $('#demoCheckoutForm').addEventListener('submit', (event) => { event.preventDefault(); payWithEcoCash(); });
   $$('input[name="fulfilment"]').forEach((input) => input.addEventListener('change', () => {
     $('#demoAddressWrap').hidden = fulfilmentChoice() !== 'delivery';
     $('#demoAddress').required = fulfilmentChoice() === 'delivery';
     renderCheckoutSummary();
   }));
-  $('#simulateSuccess').addEventListener('click', () => simulateDemoPayment(true));
-  $('#simulateDecline').addEventListener('click', () => simulateDemoPayment(false));
   $('#finishDemo').addEventListener('click', closeCommerce);
   document.addEventListener('keydown', (event) => {
     if (!$('#commerceModal').hidden && event.key === 'Escape') closeCommerce();
