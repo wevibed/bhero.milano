@@ -1,9 +1,8 @@
-_worker.js
-_routes.json
-wrangler.jsonc
-README.md
-DEPLOY.md
-scripts
-.git
-.wrangler
-node_modules
+{
+  "name": "bhero-milano",
+  "main": "_worker.js",
+  "compatibility_date": "2026-12-01",
+  "keep_vars": true,
+  "assets": { "directory": ".", "binding": "ASSETS" },
+  "d1_databases": [{ "binding": "DB", "database_name": "bhero-orders" }]
+}
