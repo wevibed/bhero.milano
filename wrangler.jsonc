@@ -1,0 +1,9 @@
+_worker.js
+_routes.json
+wrangler.jsonc
+README.md
+DEPLOY.md
+scripts
+.git
+.wrangler
+node_modules
