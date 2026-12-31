@@ -340,6 +340,8 @@ function showPaid(started, order, lines) {
   $('#demoSuccessView').hidden = false;
   $('#commerceTitle').innerHTML = 'Thank <em>you.</em>';
   cart = cart.filter((row) => !order.items.includes(row.id));
+  order.items.forEach((id) => { if (byId[id]) byId[id].sold = true; });
+  renderShop();
   saveDemoCart();
   renderBag();
 }

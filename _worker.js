@@ -211,6 +211,46 @@ async function paynowResult({ request, env }) {
 }
 
 
+// ---------- SOLD labels: paid pairs are marked before the browser reads products.js ----------
+async function productsScript(request, env) {
+  const file = await env.ASSETS.fetch(new URL('/products.js', request.url));
+  let code = await file.text();
+  try {
+    await ensureTables(env.DB);
+    const { results } = await env.DB.prepare('SELECT item_id FROM holds WHERE expires IS NULL').all();
+    const ids = results.map((r) => r.item_id);
+    code += '\n;window.PRODUCTS.forEach(function (p) { if (' + JSON.stringify(ids) + '.indexOf(p.id) > -1) p.sold = true; });\n';
+  } catch (e) { console.error('Stock check failed', String(e)); } // the shop still loads
+  return new Response(code, { headers: { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store' } });
+}
+
+// ---------- private orders page (orders.html) ----------
+const MAX_WRONG = 8, WRONG_WINDOW = 15 * 60000;
+async function sameSecret(a, b) {
+  const [x, y] = await Promise.all([a, b].map((v) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(v))));
+  const p = new Uint8Array(x), q = new Uint8Array(y);
+  return p.reduce((diff, byte, i) => diff | (byte ^ q[i]), 0) === 0;
+}
+async function listOrders(request, env) {
+  if (!env.ADMIN_PASSWORD || env.ADMIN_PASSWORD.length < 10) return json({ error: 'Set an ADMIN_PASSWORD secret of at least 10 characters in Cloudflare.' }, 503);
+  const db = env.DB, now = Date.now(), ip = request.headers.get('cf-connecting-ip') || 'unknown';
+  await db.prepare('CREATE TABLE IF NOT EXISTS wrong_logins (ip TEXT, at INTEGER)').run();
+  const tries = await db.prepare('SELECT COUNT(*) AS n FROM wrong_logins WHERE ip = ? AND at > ?').bind(ip, now - WRONG_WINDOW).first();
+  if (tries.n >= MAX_WRONG) return json({ error: 'Too many wrong passwords. Try again in 15 minutes.' }, 429);
+  let password = '';
+  try { password = String((await request.json()).password || ''); } catch (_) {}
+  if (!(await sameSecret(password, env.ADMIN_PASSWORD))) {
+    await db.prepare('INSERT INTO wrong_logins (ip, at) VALUES (?, ?)').bind(ip, now).run();
+    return json({ error: 'Wrong password.' }, 401);
+  }
+  const { results } = await db.prepare("SELECT ref, status, items, total_cents, name, email, phone, address, created FROM orders WHERE status IN ('paid', 'conflict') ORDER BY created DESC LIMIT 100").all();
+  const catalogue = await loadCatalogue(request, env);
+  return json({ orders: results.map((o) => ({ ...o, items: JSON.parse(o.items).map((id) => {
+    const p = catalogue.get(id);
+    return p ? { name: p.name, size: p.size, id } : { name: 'Removed item', size: '', id };
+  }) })) });
+}
+
 // Open /api/health on your phone to see what is still missing. It never shows any values.
 async function health(env, request) {
   let database = false, catalogue = false;
@@ -223,11 +263,13 @@ async function health(env, request) {
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
+    if (pathname === '/products.js') return productsScript(request, env);
     if (!pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     try {
       if (pathname === '/api/health') return await health(env, request);
       if (!env.DB || !env.PAYNOW_ID || !env.PAYNOW_KEY) return json({ error: 'Online payment is not set up yet. Please reserve on WhatsApp.' }, 503);
       await ensureTables(env.DB);
+      if (pathname === '/api/orders' && request.method === 'POST') return await listOrders(request, env);
       if (pathname === '/api/checkout' && request.method === 'POST') return await checkout({ request, env });
       if (pathname === '/api/status' && request.method === 'GET') return await orderStatus({ request, env });
       if (pathname === '/api/paynow-result' && request.method === 'POST') return await paynowResult({ request, env });
