@@ -3,6 +3,6 @@
   "main": "_worker.js",
   "compatibility_date": "2026-12-01",
   "keep_vars": true,
-  "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": ["/api/*", "/products.js"] },
+  "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": ["/api/*", "/products.js", "/assets/img/p/u*"] },
   "d1_databases": [{ "binding": "DB", "database_name": "bhero-orders" }]
 }

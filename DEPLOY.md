@@ -39,5 +39,5 @@ Open `https://YOUR-SITE.pages.dev/api/health`. You want `"ready":true`. Anything
 
 ## Running the shop
 - Orders are in D1 > `orders`. `paid` = send it. `conflict` = paid after the pair went to someone else: refund.
-- To mark a pair sold, set `"sold": true` in `products.js` and commit the change.
+- Stock is managed at `/orders`: add, edit, mark sold out, remove. Needs the `ADMIN_PASSWORD` secret (10+ characters).
 - Delivery fee: it is in `_worker.js`, `script.js` and the text in `index.html`.

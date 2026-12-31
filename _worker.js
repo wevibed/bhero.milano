@@ -3,11 +3,27 @@
 const DELIVERY_FEE = 5; // USD. Keep in step with DELIVERY_FEE in script.js
 
 // Prices come from products.js on the server, never from the shopper's browser.
-async function loadCatalogue(request, env) {
+async function loadCatalogue(request, env, withRemoved) {
   const res = await env.ASSETS.fetch(new URL('/products.js', request.url));
-  const text = await res.text();
-  const list = JSON.parse(text.slice(text.indexOf('[', text.indexOf('window.PRODUCTS =')), text.lastIndexOf(']') + 1));
+  const list = await mergeStock(await res.text(), env, withRemoved);
   return new Map(list.map((p) => [p.id, p]));
+}
+
+/** products.js, then the owner's edits from D1, then pairs paid for online. */
+async function mergeStock(text, env, withRemoved) {
+  const base = JSON.parse(text.slice(text.indexOf('[', text.indexOf('window.PRODUCTS =')), text.lastIndexOf(']') + 1));
+  const byId = new Map(base.map((p) => [p.id, p]));
+  if (env.DB) {
+    await ensureTables(env.DB);
+    const [edits, sold] = await env.DB.batch([
+      env.DB.prepare('SELECT id, data, removed FROM items ORDER BY updated'),
+      env.DB.prepare('SELECT item_id FROM holds WHERE expires IS NULL'),
+    ]);
+    for (const row of edits.results) byId.set(row.id, { ...byId.get(row.id), ...JSON.parse(row.data), id: row.id, removed: !!row.removed });
+    for (const row of sold.results) if (byId.has(row.item_id)) byId.get(row.item_id).sold = true;
+  }
+  return [...byId.values()].filter((p) => withRemoved || !p.removed)
+    .sort((a, b) => String(b.first).localeCompare(String(a.first)));
 }
 
 let tablesReady = false;
@@ -16,6 +32,8 @@ async function ensureTables(db) {
   await db.batch([
     db.prepare('CREATE TABLE IF NOT EXISTS orders (ref TEXT PRIMARY KEY, status TEXT NOT NULL, items TEXT NOT NULL, total_cents INTEGER NOT NULL, name TEXT, email TEXT, phone TEXT, address TEXT, pollurl TEXT, created INTEGER NOT NULL)'),
     db.prepare('CREATE TABLE IF NOT EXISTS holds (item_id TEXT PRIMARY KEY, ref TEXT NOT NULL, expires INTEGER)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS items (id TEXT PRIMARY KEY, data TEXT NOT NULL, removed INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS photos (name TEXT PRIMARY KEY, data TEXT NOT NULL)'),
   ]);
   tablesReady = true;
 }
@@ -211,17 +229,76 @@ async function paynowResult({ request, env }) {
 }
 
 
-// ---------- SOLD labels: paid pairs are marked before the browser reads products.js ----------
+// ---------- live stock: the shop reads this instead of the plain file ----------
 async function productsScript(request, env) {
   const file = await env.ASSETS.fetch(new URL('/products.js', request.url));
   let code = await file.text();
   try {
-    await ensureTables(env.DB);
-    const { results } = await env.DB.prepare('SELECT item_id FROM holds WHERE expires IS NULL').all();
-    const ids = results.map((r) => r.item_id);
-    code += '\n;window.PRODUCTS.forEach(function (p) { if (' + JSON.stringify(ids) + '.indexOf(p.id) > -1) p.sold = true; });\n';
+    const list = await mergeStock(code, env);
+    code += '\n;window.PRODUCTS = ' + JSON.stringify(list) + ';\n';
   } catch (e) { console.error('Stock check failed', String(e)); } // the shop still loads
   return new Response(code, { headers: { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store' } });
+}
+
+/** Photos the owner uploaded. */
+async function photo(request, env, name) {
+  const row = env.DB && (await env.DB.prepare('SELECT data FROM photos WHERE name = ?').bind(name).first().catch(() => null));
+  if (!row) return env.ASSETS.fetch(request);
+  return new Response(Uint8Array.from(atob(row.data), (c) => c.charCodeAt(0)),
+    { headers: { 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=31536000, immutable' } });
+}
+
+const CATEGORIES = ['sneakers', 'derbies', 'boots', 'loafers', 'jeans'];
+const tidy = (v, max) => clean(v, max).replace(/[<>"]/g, '');
+const isJpeg = (s) => typeof s === 'string' && s.startsWith('/9j/') && s.length < 900000 && /^[A-Za-z0-9+/=]+$/.test(s);
+
+/** Add, edit, mark sold, or remove a piece. */
+async function manage(input, request, env) {
+  const db = env.DB, now = Date.now();
+  const all = await loadCatalogue(request, env, true);
+  if (input.action === 'list') return json({ items: [...all.values()].filter((p) => !p.removed) });
+
+  const old = input.id ? all.get(String(input.id)) : null;
+  if (input.id && (!old || old.removed)) return fail('That item is no longer there. Press Refresh.', 404);
+  const write = (id, data, removed) => db.prepare('INSERT OR REPLACE INTO items (id, data, removed, updated) VALUES (?, ?, ?, ?)')
+    .bind(id, JSON.stringify(data), removed ? 1 : 0, now);
+
+  if (input.action === 'remove' && old) { await write(old.id, old, true).run(); return json({ ok: true }); }
+  if (input.action === 'sold' && old) {
+    const sold = !!input.sold, jobs = [write(old.id, { ...old, sold }, false)];
+    // "Back in stock" must also clear an earlier online sale.
+    if (!sold) jobs.push(db.prepare('DELETE FROM holds WHERE item_id = ? AND expires IS NULL').bind(old.id));
+    await db.batch(jobs);
+    return json({ ok: true });
+  }
+  if (input.action !== 'save') return fail('Invalid request.');
+
+  const data = {
+    name: tidy(input.name, 60), size: tidy(input.size, 12), price: Math.round(Number(input.price) * 100) / 100,
+    cat: CATEGORIES.includes(input.cat) ? input.cat : 'sneakers', note: tidy(input.note, 200),
+    sold: old ? !!old.sold : false,
+    first: old ? old.first : new Date(now + 2 * 3600000).toISOString().slice(0, 10), // Harare date
+  };
+  if (!data.name) return fail('Type the name.');
+  if (!(data.price > 0 && data.price < 10000)) return fail('Type the price in US dollars.');
+
+  const pic = input.photo;
+  if (!pic) {
+    if (!old) return fail('Add a photo.');
+    await write(old.id, data, false).run();
+    return json({ ok: true });
+  }
+  if (!isJpeg(pic.small) || !isJpeg(pic.large)) return fail('That photo could not be used. Try another.');
+  // A new photo gets a new id, so shoppers never see a cached old picture.
+  const id = 'u' + now.toString(36) + crypto.randomUUID().slice(0, 4);
+  const put = db.prepare('INSERT INTO photos (name, data) VALUES (?, ?)');
+  const jobs = [put.bind(id + '.jpg', pic.small), put.bind(id + '-lg.jpg', pic.large), write(id, data, false)];
+  if (old) {
+    jobs.push(write(old.id, old, true));
+    if (old.sold) jobs.push(db.prepare('INSERT OR IGNORE INTO holds (item_id, ref, expires) VALUES (?, ?, NULL)').bind(id, 'MANUAL'));
+  }
+  await db.batch(jobs);
+  return json({ ok: true });
 }
 
 // ---------- private orders page (orders.html) ----------
@@ -231,20 +308,24 @@ async function sameSecret(a, b) {
   const p = new Uint8Array(x), q = new Uint8Array(y);
   return p.reduce((diff, byte, i) => diff | (byte ^ q[i]), 0) === 0;
 }
-async function listOrders(request, env) {
+async function ownerArea(request, env, path) {
+  if (!env.DB) return json({ error: 'The database is not connected yet.' }, 503);
   if (!env.ADMIN_PASSWORD || env.ADMIN_PASSWORD.length < 10) return json({ error: 'Set an ADMIN_PASSWORD secret of at least 10 characters in Cloudflare.' }, 503);
   const db = env.DB, now = Date.now(), ip = request.headers.get('cf-connecting-ip') || 'unknown';
   await db.prepare('CREATE TABLE IF NOT EXISTS wrong_logins (ip TEXT, at INTEGER)').run();
   const tries = await db.prepare('SELECT COUNT(*) AS n FROM wrong_logins WHERE ip = ? AND at > ?').bind(ip, now - WRONG_WINDOW).first();
   if (tries.n >= MAX_WRONG) return json({ error: 'Too many wrong passwords. Try again in 15 minutes.' }, 429);
-  let password = '';
-  try { password = String((await request.json()).password || ''); } catch (_) {}
+  await ensureTables(db);
+  let input = {};
+  try { input = (await request.json()) || {}; } catch (_) {}
+  const password = String(input.password || '');
   if (!(await sameSecret(password, env.ADMIN_PASSWORD))) {
     await db.prepare('INSERT INTO wrong_logins (ip, at) VALUES (?, ?)').bind(ip, now).run();
     return json({ error: 'Wrong password.' }, 401);
   }
+  if (path === '/api/stock') return manage(input, request, env);
   const { results } = await db.prepare("SELECT ref, status, items, total_cents, name, email, phone, address, created FROM orders WHERE status IN ('paid', 'conflict') ORDER BY created DESC LIMIT 100").all();
-  const catalogue = await loadCatalogue(request, env);
+  const catalogue = await loadCatalogue(request, env, true);
   return json({ orders: results.map((o) => ({ ...o, items: JSON.parse(o.items).map((id) => {
     const p = catalogue.get(id);
     return p ? { name: p.name, size: p.size, id } : { name: 'Removed item', size: '', id };
@@ -264,12 +345,14 @@ export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     if (pathname === '/products.js') return productsScript(request, env);
+    if (pathname.startsWith('/assets/img/p/u')) return photo(request, env, pathname.slice('/assets/img/p/'.length));
     if (!pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     try {
       if (pathname === '/api/health') return await health(env, request);
+      // The owner's tools work even before online payment is set up.
+      if ((pathname === '/api/orders' || pathname === '/api/stock') && request.method === 'POST') return await ownerArea(request, env, pathname);
       if (!env.DB || !env.PAYNOW_ID || !env.PAYNOW_KEY) return json({ error: 'Online payment is not set up yet. Please reserve on WhatsApp.' }, 503);
       await ensureTables(env.DB);
-      if (pathname === '/api/orders' && request.method === 'POST') return await listOrders(request, env);
       if (pathname === '/api/checkout' && request.method === 'POST') return await checkout({ request, env });
       if (pathname === '/api/status' && request.method === 'GET') return await orderStatus({ request, env });
       if (pathname === '/api/paynow-result' && request.method === 'POST') return await paynowResult({ request, env });
